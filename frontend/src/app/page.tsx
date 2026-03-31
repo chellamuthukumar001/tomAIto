@@ -13,7 +13,7 @@ type Message = {
     type: "text" | "image" | "analysis"; content: string; data?: any;
 };
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000";
+const BACKEND_URL = "/api";
 const GROQ_KEY = process.env.NEXT_PUBLIC_GROQ_KEY || "PASTE_YOUR_GROQ_KEY_HERE";
 
 /* ═══ Particle Canvas ═══ */
@@ -226,7 +226,7 @@ function Chatbot({ onClose }: { onClose: () => void }) {
             const res = await fetch(`${BACKEND_URL}/predict`, { method: "POST", body: formData });
             const data = await res.json();
             addMsg({ sender: "bot", type: data.error ? "text" : "analysis", content: data.error || "Analysis complete.", data: data.error ? null : data });
-        } catch { addMsg({ sender: "bot", type: "text", content: "⚠️ Cannot reach backend. Ensure it runs on port 8000." }); }
+        } catch { addMsg({ sender: "bot", type: "text", content: "⚠️ **Signal Lost**: Neural Diagnostic Engine is unreachable. If you're on the live site, the Python API may be starting up (Cold Start). Please wait 10 seconds and try again." }); }
         finally { setLoading(false); e.target.value = ""; }
     };
 
