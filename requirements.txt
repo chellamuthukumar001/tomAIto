@@ -1,0 +1,6 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+fastapi==0.111.0
+python-multipart==0.0.9
+torch==2.0.1+cpu
+torchvision==0.15.2+cpu
+pillow
