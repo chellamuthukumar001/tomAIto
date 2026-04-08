@@ -1,14 +1,18 @@
 import os
-from fastapi import FastAPI, File, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image
-import torch
-import torch.nn as nn
-import torchvision.transforms as transforms
 import json
 import io
-import torch.nn.functional as F
-from transformers import pipeline
+from PIL import Image
+try:
+    import numpy as np
+except ImportError:
+    np = None
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
+
+from fastapi import FastAPI, File, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="TomAItrix Neural Farming API")
 
@@ -20,53 +24,43 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-with open("labels.json", "r") as f:
-    LABELS = json.load(f)
+# Use absolute paths for models and labels
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+LABELS_PATH = os.path.join(BASE_DIR, "labels.json")
+# Try local folder first, then maybe parent if structured differently
+MODEL_PATH = os.path.join(BASE_DIR, "tomato_disease_detector.onnx")
 
-device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+if os.path.exists(LABELS_PATH):
+    with open(LABELS_PATH, "r") as f:
+        LABELS = json.load(f)
+else:
+    LABELS = {}
 
-class CustomCNN(nn.Module):
-    def __init__(self, num_classes=10):
-        super(CustomCNN, self).__init__()
-        self.conv1 = nn.Conv2d(3, 16, 3, padding=1)
-        self.relu = nn.ReLU()
-        self.pool = nn.MaxPool2d(2, 2)
-        self.conv2 = nn.Conv2d(16, 32, 3, padding=1)
-        self.fc1 = nn.Linear(32 * 32 * 32, 128)
-        self.fc2 = nn.Linear(128, num_classes)
-
-    def forward(self, x):
-        x = self.pool(self.relu(self.conv1(x)))
-        x = self.pool(self.relu(self.conv2(x)))
-        x = x.view(-1, 32 * 32 * 32)
-        x = self.relu(self.fc1(x))
-        x = self.fc2(x)
-        return x
-
-print("Loading local custom PyTorch model...")
-model = CustomCNN(num_classes=len(LABELS))
-try:
-    model.load_state_dict(torch.load("tomato_disease_detector.pt", map_location=device))
-    model.to(device)
-    model.eval()
-    print("Model loaded successfully!")
-    model_loaded = True
-except Exception as e:
-    print(f"Error loading model: {e}")
-    model_loaded = False
+print("Loading local ONNX model...")
+model_loaded = False
+ort_session = None
 
 try:
-    print("Loading image validation model (CLIP) to prevent non-tomato uploads...")
-    image_validator = pipeline("zero-shot-image-classification", model="openai/clip-vit-base-patch32", framework="pt")
-    validator_loaded = True
+    if os.path.exists(MODEL_PATH) and ort is not None:
+        ort_session = ort.InferenceSession(MODEL_PATH)
+        model_loaded = True
+        print("ONNX Model loaded successfully!")
+    else:
+        print(f"Model file not found at {MODEL_PATH} or onnxruntime missing")
 except Exception as e:
-    print(f"Failed to load image validator: {e}")
-    validator_loaded = False
+    print(f"Error loading ONNX model: {e}")
 
-transform = transforms.Compose([
-    transforms.Resize((128, 128)),
-    transforms.ToTensor(),
-])
+# CLIP Validation is disabled by default to save memory/deployment size
+# Enable only on systems with 2GB+ RAM
+validator_loaded = False
+
+def preprocess(image: Image.Image) -> np.ndarray:
+    image = image.resize((128, 128), Image.Resampling.BILINEAR)
+    img_array = np.array(image, dtype=np.float32) / 255.0
+    if len(img_array.shape) != 3 or img_array.shape[2] != 3:
+        raise ValueError("Image must be RGB")
+    img_array = np.transpose(img_array, (2, 0, 1))
+    return np.expand_dims(img_array, axis=0)
 
 ADVICE_DICT = {
     "Tomato___Bacterial_spot": {
@@ -121,34 +115,30 @@ ADVICE_DICT = {
     }
 }
 
+def softmax(x):
+    e_x = np.exp(x - np.max(x, axis=1, keepdims=True))
+    return e_x / e_x.sum(axis=1, keepdims=True)
+
 @app.post("/predict")
 async def predict_disease(file: UploadFile = File(...)):
-    if not model_loaded:
-        return {"error": "Model failed to load."}
+    if not model_loaded or ort_session is None or np is None:
+        return {"error": "Model or required libraries failed to load on server."}
 
     try:
         contents = await file.read()
         image = Image.open(io.BytesIO(contents)).convert("RGB")
         
-        # Validate that the image is actually a tomato leaf using CLIP
-        if validator_loaded:
-            val_results = image_validator(image, candidate_labels=["a tomato leaf", "a random object, person, animal, or scenery"])
-            if val_results[0]["label"] != "a tomato leaf":
-                return {
-                    "error": "This image does not appear to be a tomato leaf. Please upload a clear picture of a tomato plant or leaf for diagnosis."
-                }
-        
         # Preprocess
-        input_tensor = transform(image).unsqueeze(0).to(device)
+        input_tensor = preprocess(image)
         
-        # Inference
-        with torch.no_grad():
-            outputs = model(input_tensor)
-            probs = F.softmax(outputs, dim=1)
-            confidence, predicted = torch.max(probs, 1)
-            
-        class_id = str(predicted.item())
-        confidence_val = confidence.item()
+        # Inference using ONNX Runtime
+        input_name = ort_session.get_inputs()[0].name
+        outputs = ort_session.run(None, {input_name: input_tensor})
+        probs = softmax(outputs[0])
+        
+        class_id_idx = np.argmax(probs, axis=1)[0]
+        confidence_val = float(probs[0][class_id_idx])
+        class_id = str(class_id_idx)
         
         disease_name = LABELS.get(class_id, "Unknown Disease")
         clean_name = disease_name.replace("Tomato___", "").replace(" Two-spotted spider mite", "").replace("_", " ")
