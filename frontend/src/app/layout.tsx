@@ -28,7 +28,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#080808] text-neutral-200 antialiased" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <body className="bg-[#050505] text-[#e5e2e1] antialiased selection:bg-red-500/30">
         {children}
       </body>
     </html>

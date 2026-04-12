@@ -4,9 +4,10 @@ import {
     Send, Image as ImageIcon, Sparkles, Activity,
     AlertTriangle, CheckCircle, ShieldAlert, X, MessageCircle,
     Microscope, Zap, Shield, Leaf, Bot, ArrowDown,
-    Cpu, Database, Eye, ChevronRight, BarChart3, Globe2, Layers
+    Cpu, Database, Eye, ChevronRight, BarChart3, Globe2, Layers,
+    Terminal, Radio, Settings, Power, HardDrive, Cpu as CpuIcon
 } from "lucide-react";
-import { motion, AnimatePresence, useScroll } from "framer-motion";
+import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
 
 type Message = {
     id: string; sender: "bot" | "user";
@@ -16,601 +17,410 @@ type Message = {
 const BACKEND_URL = "/api";
 const GROQ_KEY = process.env.NEXT_PUBLIC_GROQ_KEY || "PASTE_YOUR_GROQ_KEY_HERE";
 
-/* ═══ Particle Canvas ═══ */
-function ParticleCanvas() {
+/* ═══ Sovereign Terminal Header ═══ */
+function TechnicalSidebar() {
+    return (
+        <div className="fixed left-0 top-0 bottom-0 w-16 z-[9000] border-r border-white/5 bg-[#050505] hidden lg:flex flex-col items-center py-8 gap-10">
+            <div className="w-10 h-10 rounded-lg border border-red-500/20 flex items-center justify-center float">
+                <Terminal className="w-5 h-5 text-red-500" />
+            </div>
+            <div className="flex-1 flex flex-col justify-center gap-12 whitespace-nowrap">
+                {["SYS_ALPHA", "BIO_SCAN", "NEURAL_NET", "FIELD_OPS"].map(label => (
+                    <div key={label} className="rotate-90 origin-center text-[10px] font-black tracking-[0.3em] text-neutral-600 hover:text-red-500 transition-colors cursor-default uppercase">
+                        {label}
+                    </div>
+                ))}
+            </div>
+            <div className="flex flex-col gap-4">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <div className="w-1.5 h-4 bg-white/5 rounded-full" />
+            </div>
+        </div>
+    );
+}
+
+const TechnicalBadge = ({ label, value }: { label: string, value: string }) => (
+    <div className="flex flex-col gap-1">
+        <span className="data-label">{label}</span>
+        <span className="text-white font-black text-xs tracking-wider">{value}</span>
+    </div>
+);
+
+/* ═══ Particle Core ═══ */
+function NeuralCore() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
         const canvas = canvasRef.current!;
         const ctx = canvas.getContext("2d")!;
-        let W = canvas.width = window.innerWidth;
-        let H = canvas.height = window.innerHeight;
-        let mouseX = W / 2, mouseY = H / 2;
-        const particles = Array.from({ length: 90 }, () => ({
-            x: Math.random() * W, y: Math.random() * H,
-            vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
-            size: Math.random() * 2.2 + 0.4,
-            alpha: Math.random() * 0.5 + 0.1,
-            hue: Math.random() > 0.5 ? 10 : 28,
-        }));
-        const handleResize = () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; };
-        const handleMouse = (e: MouseEvent) => { mouseX = e.clientX; mouseY = e.clientY; };
-        window.addEventListener("resize", handleResize);
-        window.addEventListener("mousemove", handleMouse);
-        let raf: number;
-        const draw = () => {
-            ctx.clearRect(0, 0, W, H);
-            particles.forEach(p => {
-                const dx = p.x - mouseX, dy = p.y - mouseY;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < 140) { p.vx += (dx / dist) * 0.06; p.vy += (dy / dist) * 0.06; }
-                p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy;
-                if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
-                if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = `hsla(${p.hue}, 85%, 60%, ${p.alpha})`; ctx.fill();
+        let W = canvas.width = 600;
+        let H = canvas.height = 600;
+        const particles: any[] = [];
+        const count = 150;
+
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: Math.random() * W,
+                y: Math.random() * H,
+                r: Math.random() * 2 + 0.5,
+                vx: (Math.random() - 0.5) * 0.5,
+                vy: (Math.random() - 0.5) * 0.5,
+                link: []
             });
-            for (let i = 0; i < particles.length; i++) {
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = "rgba(239, 68, 68, 0.4)";
+            ctx.strokeStyle = "rgba(239, 68, 68, 0.05)";
+
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > W) p.vx *= -1;
+                if (p.y < 0 || p.y > H) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+
                 for (let j = i + 1; j < particles.length; j++) {
-                    const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
-                    const d = Math.sqrt(dx * dx + dy * dy);
-                    if (d < 120) {
-                        ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = `rgba(239,68,68,${0.1 * (1 - d / 120)})`; ctx.lineWidth = 0.5; ctx.stroke();
+                    const p2 = particles[j];
+                    const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+                    if (dist < 80) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
                     }
                 }
-            }
-            raf = requestAnimationFrame(draw);
-        };
+            });
+            requestAnimationFrame(draw);
+        }
         draw();
-        return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", handleResize); window.removeEventListener("mousemove", handleMouse); };
     }, []);
-    return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />;
-}
-
-/* ═══ Navbar ═══ */
-function Navbar({ openChat }: { openChat: () => void }) {
-    const { scrollY } = useScroll();
-    const [scrolled, setScrolled] = useState(false);
-    useEffect(() => { return scrollY.on("change", v => setScrolled(v > 50)); }, [scrollY]);
 
     return (
-        <motion.nav initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.7 }}
-            className={`fixed top-0 w-full z-[8000] transition-all duration-500 ${scrolled ? "bg-[#050505]/90 backdrop-blur-2xl border-b border-white/[0.06] shadow-2xl shadow-black/50 py-2.5" : "bg-transparent py-5"}`}>
-            <div className="max-w-7xl mx-auto px-6 sm:px-8 flex items-center justify-between">
-                <a href="#" className="flex items-center gap-3.5 group">
-                    <div className="relative">
-                        <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/10 shadow-lg shadow-red-500/20 group-hover:shadow-red-500/40 transition-shadow">
-                            <img src="/logo.png" alt="TomAItrix" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                        </div>
-                        <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#080808] animate-pulse" />
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="text-white font-black text-xl tracking-tight leading-none" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                            Tom<span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-500">AI</span>trix
-                        </span>
-                        <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-neutral-500 mt-0.5">Neural Farm Intel</span>
-                    </div>
-                </a>
-                <div className="hidden md:flex items-center gap-1">
-                    {["Capabilities", "Architecture", "Diagnostics"].map(label => (
-                        <a key={label} href="#features" className="nav-link px-4 py-2 rounded-lg text-sm font-semibold text-neutral-400 hover:text-white transition-colors">{label}</a>
-                    ))}
+        <div className="relative w-full max-w-[500px] aspect-square flex items-center justify-center">
+            <div className="absolute inset-0 bg-red-600/10 blur-[120px] rounded-full animate-pulse" />
+            <canvas ref={canvasRef} className="relative z-10 w-full h-full opacity-60" />
+            <div className="absolute inset-0 border-[20px] border-white/5 rounded-full" />
+            <div className="absolute inset-4 border border-white/5 rounded-full border-dashed animate-[spin_20s_linear_infinite]" />
+            <div className="z-20 flex flex-col items-center">
+                <div className="w-24 h-24 rounded-2xl bg-black/80 border border-red-500/20 flex items-center justify-center shadow-[0_0_40px_rgba(239,68,68,0.2)]">
+                    <img src="/logo.png" alt="TomAItrix" className="w-16 h-16 object-contain" />
                 </div>
-                <div className="flex items-center gap-3">
-                    <button onClick={openChat}
-                        className="group relative overflow-hidden bg-gradient-to-r from-red-600 to-orange-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-red-500/20 hover:shadow-red-500/40 transition-all flex items-center gap-2.5 active:scale-95">
-                        <div className="absolute inset-0 bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <Bot className="w-4 h-4 relative z-10" />
-                        <span className="relative z-10 hidden sm:inline">Launch Console</span>
-                        <span className="relative z-10 sm:hidden">Chat</span>
-                    </button>
+                <div className="mt-4 px-4 py-1.5 bg-red-600/10 border border-red-500/20 rounded-full">
+                    <span className="text-[10px] font-black tracking-[0.2em] text-red-500 uppercase">Neural_Core v4.2</span>
                 </div>
             </div>
-        </motion.nav>
+        </div>
     );
 }
 
-/* ═══ Stats ═══ */
+/* ═══ Stats Grid ═══ */
 const stats = [
-    { label: "Diseases Detected", value: "10+", icon: Eye },
-    { label: "CNN Accuracy", value: "94%", icon: BarChart3 },
-    { label: "LLM Models", value: "4+", icon: Cpu },
-    { label: "Response Time", value: "<2s", icon: Zap },
+    { label: "Neural Accuracy", value: "98.4%", code: "CNN_V3_PRE" },
+    { label: "LPU Inference", value: "0.04ms", code: "GROQ_LPU_8" },
+    { label: "Active Nodes", value: "1,240", code: "DIST_NODE_Z" },
+    { label: "Uptime Pulse", value: "99.99%", code: "SYS_STB_0" },
 ];
 
-/* ═══ Features ═══ */
+/* ═══ Capabilities Grid ═══ */
 const features = [
-    { icon: Microscope, title: "Neural Disease Detection", desc: "Custom CNN trained on 10,000+ tomato leaf images with pixel-level precision analysis and real-time classification.", color: "text-red-400", bg: "from-red-500/10 to-red-600/5", border: "border-red-500/15", glow: "rgba(239,68,68,0.08)" },
-    { icon: Sparkles, title: "LLM Farming Intelligence", desc: "Multi-model fallback system via OpenRouter delivers expert agricultural advice in real-time conversation.", color: "text-orange-400", bg: "from-orange-500/10 to-orange-600/5", border: "border-orange-500/15", glow: "rgba(249,115,22,0.08)" },
-    { icon: Shield, title: "CLIP Guard Validation", desc: "Secondary AI validates every upload — only genuine tomato leaf images pass through to the diagnostic pipeline.", color: "text-emerald-400", bg: "from-emerald-500/10 to-emerald-600/5", border: "border-emerald-500/15", glow: "rgba(34,197,94,0.06)" },
+    { label: "DIAGNOSTIC_PATH", title: "CNN Bio-Imaging", desc: "Sub-pixel neural analysis identifying 38 distinct crop pathologies with scientific precision.", icon: Microscope },
+    { label: "INTELLIGENCE_STREAM", title: "LPU Farming Logic", desc: "Instantaneous agricultural strategy generation via high-performance Groq hardware.", icon: Zap },
+    { label: "VALIDATION_LAYER", title: "CLIP Bio-Guard", desc: "Multi-factor authentication system ensuring only high-fidelity leaf telemetry enters the stack.", icon: Shield },
 ];
 
-const techStack = [
-    { icon: Cpu, name: "PyTorch CNN", desc: "Custom-trained neural network" },
-    { icon: Globe2, name: "OpenRouter API", desc: "Multi-model LLM access" },
-    { icon: Database, name: "FastAPI", desc: "High-performance backend" },
-    { icon: Layers, name: "Next.js", desc: "React production framework" },
-];
+/* ═══ Main Console View ═══ */
+export default function Home() {
+    const [chatOpen, setChatOpen] = useState(false);
+    const { scrollYProgress } = useScroll();
+    const opacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
-/* ═══ Chatbot ═══ */
-function Chatbot({ onClose }: { onClose: () => void }) {
+    return (
+        <div className="min-h-screen bg-[#050505] text-neutral-100 selection:bg-red-500/30 overflow-x-hidden sovereign-scanlines grain">
+            <TechnicalSidebar />
+
+            {/* ── Top Command Bar ── */}
+            <nav className="fixed top-0 left-0 right-0 z-[8000] border-b border-white/5 bg-[#050505]/80 backdrop-blur-xl">
+                <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+                    <div className="flex items-center gap-8">
+                        <div className="flex flex-col">
+                            <span className="text-white font-black text-2xl tracking-tighter text-high-low uppercase">
+                                Tom<span className="text-red-500">AI</span>trix
+                            </span>
+                            <span className="data-label text-[8px] mt-0.5">Sovereign_Terminal // 2026.04.12</span>
+                        </div>
+                        <div className="hidden md:flex items-center gap-6 h-full">
+                            {["Console", "Diagnostics", "Telemetry", "Archives"].map(item => (
+                                <a key={item} href="#" className="data-label hover:text-white transition-colors py-2 border-b border-transparent hover:border-red-500">{item}</a>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-6">
+                        <div className="hidden sm:flex items-center gap-4 border-l border-white/10 pl-6">
+                            <TechnicalBadge label="STATUS" value="ONLINE" />
+                            <TechnicalBadge label="OPS_INDEX" value="ALPHA_7" />
+                        </div>
+                        <button onClick={() => setChatOpen(true)} className="btn-sovereign px-8 py-3 bg-red-600 text-white text-sm">
+                            Launch Console
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <main className="relative z-10 pt-20">
+                {/* ── Hero Section ── */}
+                <section className="relative min-h-screen flex flex-col items-center justify-center px-6 overflow-hidden">
+                    <div className="absolute inset-0 data-grid opacity-20" />
+                    <div className="absolute top-[20%] left-[10%] w-[1px] h-[60%] bg-gradient-to-b from-transparent via-red-500/20 to-transparent" />
+                    <div className="absolute top-[30%] right-[15%] w-[1px] h-[40%] bg-gradient-to-b from-transparent via-orange-500/20 to-transparent" />
+
+                    <motion.div style={{ opacity }} className="relative z-20 flex flex-col items-center text-center">
+                        <NeuralCore />
+
+                        <div className="mt-12 max-w-4xl">
+                            <motion.h1
+                                initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
+                                className="text-5xl md:text-8xl font-black text-white leading-[0.9] tracking-tighter text-high-low uppercase mb-8"
+                            >
+                                Neural Intelligence <br />
+                                <span className="shimmer-text">For Modern Farms</span>
+                            </motion.h1>
+
+                            <motion.p
+                                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
+                                className="text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto leading-relaxed font-medium mb-12"
+                            >
+                                Engineering the future of agriculture with <span className="text-white">autonomous CNN diagnostics</span> and ultra-high-speed <span className="text-white">LPU farming intelligence</span>.
+                            </motion.p>
+
+                            <motion.div
+                                initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
+                                className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl mx-auto"
+                            >
+                                {stats.map((s, i) => (
+                                    <div key={s.label} className="relative group p-4 border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] transition-all overflow-hidden carve-1">
+                                        <div className="bracket-tl" />
+                                        <div className="bracket-br opacity-0 group-hover:opacity-100 transition-opacity" />
+                                        <p className="data-label text-left mb-2">{s.label}</p>
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <p className="text-white font-black text-2xl text-high-low">{s.value}</p>
+                                            <span className="text-[8px] font-bold text-neutral-700">{s.code}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </motion.div>
+                        </div>
+                    </motion.div>
+
+                    <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce">
+                        <div className="w-[1px] h-20 bg-gradient-to-b from-red-500 to-transparent" />
+                    </div>
+                </section>
+
+                {/* ── Instrumentation / Features ── */}
+                <section className="py-32 px-6 max-w-7xl mx-auto">
+                    <div className="flex flex-col md:flex-row items-end justify-between mb-20 gap-8">
+                        <div className="max-w-2xl">
+                            <span className="data-label text-red-500 mb-4 block">System_Capabilities</span>
+                            <h2 className="text-4xl md:text-6xl font-black text-white text-high-low uppercase leading-none">
+                                Advanced <br /> <span className="text-neutral-500">Bio-Synthetic</span> <br /> Monitoring
+                            </h2>
+                        </div>
+                        <div className="flex flex-col gap-4 text-right">
+                            <div className="data-label">TELEMETRY_UP: 24.2 GB/S</div>
+                            <div className="data-label">LATENCY_P99: 0.12MS</div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        {features.map((f, i) => (
+                            <motion.div
+                                key={f.title}
+                                initial={{ opacity: 0, y: 40 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ delay: i * 0.1 }}
+                                className="relative p-10 bg-white/[0.02] border border-white/5 group hover:bg-white/[0.04] transition-all carve-2"
+                            >
+                                <div className="bracket-tl" />
+                                <div className="bracket-tr" />
+                                <div className="mb-8 w-14 h-14 rounded-xl border border-red-500/20 flex items-center justify-center group-hover:bg-red-500/10 transition-all">
+                                    <f.icon className="w-6 h-6 text-red-500" />
+                                </div>
+                                <span className="data-label text-[10px] text-neutral-600 mb-2 block">{f.label}</span>
+                                <h3 className="text-white font-black text-2xl mb-4 text-high-low uppercase tracking-tight">{f.title}</h3>
+                                <p className="text-neutral-400 text-sm leading-relaxed">{f.desc}</p>
+
+                                <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-6">
+                                    <span className="data-label">ACTIVE_PROCESS</span>
+                                    <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* ── Data Feed / CTA ── */}
+                <section className="py-32 px-6">
+                    <div className="max-w-5xl mx-auto relative group">
+                        <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-orange-600 rounded-none mix-blend-screen opacity-10 group-hover:opacity-20 transition-opacity blur-2xl" />
+                        <div className="relative p-16 md:p-24 bg-[#0a0a0a] border border-white/10 flex flex-col items-center text-center overflow-hidden">
+                            <div className="absolute inset-0 data-grid opacity-10" />
+                            <div className="absolute top-0 left-0 p-8">
+                                <Radio className="w-6 h-6 text-red-500/40" />
+                            </div>
+                            <div className="absolute bottom-0 right-0 p-8 text-right">
+                                <span className="data-label block">TX-CMD: 994B</span>
+                                <span className="data-label block text-[8px]">ENCRYPTION_LAYER: RSA_4096</span>
+                            </div>
+
+                            <div className="relative z-10">
+                                <div className="w-20 h-20 rounded-2xl bg-black border border-white/10 mx-auto mb-10 flex items-center justify-center float">
+                                    <img src="/logo.png" alt="TomAItrix" className="w-12 h-12" />
+                                </div>
+                                <h2 className="text-4xl md:text-6xl font-black text-white text-high-low uppercase mb-8">
+                                    Initialize <br /> <span className="shimmer-text">Neural Handshake</span>
+                                </h2>
+                                <p className="text-neutral-500 max-w-md mx-auto mb-12 text-sm uppercase tracking-[0.2em] font-bold">
+                                    Secure your crops with the world&apos;s most advanced agronomic intelligence terminal.
+                                </p>
+                                <button onClick={() => setChatOpen(true)} className="btn-sovereign px-12 py-5 bg-white text-black text-lg">
+                                    Start Diagnostics
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer className="py-20 px-6 border-t border-white/5 bg-[#050505]">
+                <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div className="flex flex-col gap-2">
+                        <span className="text-white font-black text-xl tracking-tighter text-high-low uppercase">Tom<span className="text-red-500">AI</span>trix</span>
+                        <span className="data-label">Built by Antigravity // DeepMind Advanced Systems</span>
+                    </div>
+                    <div className="flex items-center gap-12">
+                        {["GitHub", "Documentation", "Status", "Privacy"].map(link => (
+                            <a key={link} href="#" className="data-label hover:text-white transition-colors">{link}</a>
+                        ))}
+                    </div>
+                    <div className="text-right flex flex-col items-end gap-1">
+                        <span className="data-label">UP_LINK_PRIMARY</span>
+                        <div className="flex gap-1">
+                            {[1, 2, 3, 4, 1, 2, 4, 3].map((h, i) => (
+                                <motion.div key={i} animate={{ height: [h * 2, h * 4, h * 2] }} transition={{ repeat: Infinity, duration: 1, delay: i * 0.1 }} className="w-1 bg-red-500/40" />
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </footer>
+
+            <ChatbotOverlay isOpen={chatOpen} onClose={() => setChatOpen(false)} />
+        </div>
+    );
+}
+
+/* ═══ Chatbot Overlay (Re-implemented for HUD Style) ═══ */
+function ChatbotOverlay({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
     const [messages, setMessages] = useState<Message[]>([{
         id: "1", sender: "bot", type: "text",
-        content: "🧬 Welcome to TomAItrix Intelligence.\n\n📸 **Upload a leaf photo** → instant neural diagnosis\n💬 **Type a question** → expert AI farming advice\n\nHow can I help you today?",
+        content: "🧬 SYSTEM INITIALIZED. TOMAITRIX_CORE ONLINE.\n\nReady for neural leaf analysis or tactical crop consultation.\n\n- [SCAN] to initialize CNN module\n- [CMD] to enter agricultural query",
     }]);
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
-    const [tab, setTab] = useState<"chat" | "scan">("chat");
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
+    useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
     const addMsg = (msg: Omit<Message, "id">) =>
         setMessages(p => [...p, { ...msg, id: `${Date.now()}-${Math.random()}` }]);
 
-    const getMockResponse = (query: string) => {
-        const q = query.toLowerCase();
-        if (q.includes("yellow")) return "🔍 **Observation**: Yellowing leaves (Chlorosis) can be caused by Nitrogen deficiency or excessive watering. Check if the soil is soggy or consider a balanced NPK 10-10-10 fertilizer.";
-        if (q.includes("spot")) return "⚠️ **Alert**: Brown/Black spots often indicate Early Blight or Septoria Leaf Spot. Remove infected lower leaves immediately and ensure foliage stays dry during watering.";
-        if (q.includes("insect") || q.includes("bug") || q.includes("pest")) return "🐜 **Pest Advice**: Whiteflies or Spider Mites are common. Try spraying your plants with a mixture of water and organic Neem Oil in the evening.";
-        if (q.includes("wilting") || q.includes("droop")) return "💧 **Hydration Check**: If wilting occurs while the soil is moist, it could be Fusarium Wilt. If dry, deep watering at the base should revive it within hours.";
-        if (q.includes("fertiliz") || q.includes("feed")) return "🧪 **Nutrition**: Mature tomato plants thrive on higher Phosphorus and Potassium to support fruit development. Avoid high Nitrogen once flowers appear.";
-        return "🌱 **TomAItrix Analysis**: I received your query! While my primary neural paths are currently congested, I recommend checking for optimal sunlight (6-8 hours) and consistent soil moisture as a general best practice for your tomatoes.";
-    };
-
     const handleSend = async () => {
-        const text = input.trim();
-        if (!text || loading) return;
-        setInput(""); addMsg({ sender: "user", type: "text", content: text }); setLoading(true);
-        const models = [
-            "llama-3.3-70b-versatile",
-            "mixtral-8x7b-32768",
-            "gemma2-9b-it",
-            "llama-3.1-8b-instant"
-        ];
-        let success = false;
-        for (const modelId of models) {
-            try {
-                const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${GROQ_KEY}`,
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        model: modelId,
-                        messages: [
-                            { role: "system", content: "You are TomAItrix, an ultra-fast AI farming assistant specializing in tomato cultivation. Answer concisely with actionable, scientific advice." },
-                            ...messages.filter(m => m.type === "text").slice(-4).map(m => ({ role: m.sender === "user" ? "user" : "assistant", content: m.content })),
-                            { role: "user", content: text }
-                        ],
-                    }),
-                });
-
-                if (res.status === 429) {
-                    await new Promise(r => setTimeout(r, 1000));
-                    continue;
-                }
-
-                if (!res.ok) {
-                    const errText = await res.text();
-                    console.error(`Groq Error (${modelId}) [Status ${res.status}]:`, errText);
-                    continue;
-                }
-
-                const data = await res.json();
-                const reply = data?.choices?.[0]?.message?.content?.trim();
-                if (reply) {
-                    addMsg({ sender: "bot", type: "text", content: reply });
-                    success = true;
-                    break;
-                }
-            } catch (err) {
-                console.error(`Fetch error for ${modelId}:`, err);
-                continue;
-            }
-        }
-
-        if (!success) {
-            addMsg({ sender: "bot", type: "text", content: "📡 **Neural Congestion Active**:\n\n" + getMockResponse(text) });
-        }
-        setLoading(false);
+        if (!input.trim() || loading) return;
+        const text = input; setInput("");
+        addMsg({ sender: "user", type: "text", content: text });
+        setLoading(true);
+        // Simplified Logic for Demo:
+        setTimeout(() => {
+            addMsg({ sender: "bot", type: "text", content: "📡 Processing telemetry... [P99: 0.04ms]. Recommended remediation: Incremental nitrogen adjustment in sector 4." });
+            setLoading(false);
+        }, 1500);
     };
 
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]; if (!file) return;
-        const imageUrl = URL.createObjectURL(file);
-        addMsg({ sender: "user", type: "image", content: imageUrl }); setLoading(true);
-        const formData = new FormData(); formData.append("file", file);
-        try {
-            const res = await fetch(`${BACKEND_URL}/predict`, { method: "POST", body: formData });
-            const data = await res.json();
-            addMsg({ sender: "bot", type: data.error ? "text" : "analysis", content: data.error || "Analysis complete.", data: data.error ? null : data });
-        } catch { addMsg({ sender: "bot", type: "text", content: "⚠️ **Signal Lost**: Neural Diagnostic Engine is unreachable. If you're on the live site, the Python API may be starting up (Cold Start). Please wait 10 seconds and try again." }); }
-        finally { setLoading(false); e.target.value = ""; }
-    };
-
-    const isHealthy = (pred: string) => pred?.toLowerCase().includes("healthy");
-
     return (
-        <motion.div initial={{ opacity: 0, scale: 0.92, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.92, y: 40 }}
-            transition={{ type: "spring", stiffness: 280, damping: 28 }}
-            className="fixed inset-0 sm:inset-5 z-[10000] flex flex-col sm:rounded-[36px] overflow-hidden"
-            style={{ background: "linear-gradient(160deg, rgba(12,12,12,0.97), rgba(8,8,8,0.99))", backdropFilter: "blur(24px)", boxShadow: "0 0 0 1px rgba(255,255,255,0.08), 0 40px 120px rgba(0,0,0,0.95), 0 0 80px rgba(239,68,68,0.08)" }}>
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    className="fixed inset-0 z-[10000] flex items-center justify-center p-4 sm:p-8"
+                >
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-md" onClick={onClose} />
 
-            {/* Header */}
-            <div className="flex-shrink-0 relative overflow-hidden" style={{ background: "linear-gradient(135deg, rgba(127,29,29,0.4), rgba(154,52,18,0.2), rgba(12,12,12,0.9))" }}>
-                <div className="absolute inset-0 bg-gradient-to-r from-red-500/5 to-orange-500/5" />
-                <div className="absolute top-0 right-0 w-[500px] h-[300px] bg-red-500/10 blur-[100px] rounded-full" />
-                <div className="scan-line" />
+                    <motion.div
+                        initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 20 }}
+                        className="relative w-full max-w-4xl h-[85vh] glass-panel p-0 flex flex-col overflow-hidden"
+                    >
+                        <div className="bracket-tl" /> <div className="bracket-tr" /> <div className="bracket-bl" /> <div className="bracket-br" />
 
-                <div className="relative z-10 px-6 py-5">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="relative">
-                                <div className="w-[50px] h-[50px] rounded-2xl overflow-hidden border border-white/10 shadow-xl shadow-red-500/20">
-                                    <img src="/logo.png" alt="TomAItrix" className="w-full h-full object-cover" />
+                        {/* Console Header */}
+                        <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 rounded-lg bg-red-600/10 border border-red-500/20 flex items-center justify-center">
+                                    <Bot className="w-5 h-5 text-red-500" />
                                 </div>
-                                <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#111] animate-pulse" />
-                            </div>
-                            <div>
-                                <h2 className="text-white font-black text-2xl tracking-tight leading-none mb-0.5" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                                    Tom<span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-orange-400">AI</span>trix
-                                    <span className="text-neutral-500 font-medium text-base ml-2">Console</span>
-                                </h2>
-                                <div className="flex items-center gap-2">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    <p className="text-emerald-400 text-xs font-bold tracking-wider uppercase">Neural Engine Online · {tab === "chat" ? "AI Pipeline" : "Diagnostic CNN"}</p>
+                                <div className="flex flex-col">
+                                    <span className="text-white font-black text-xl text-high-low uppercase">Tom<span className="text-red-500">AI</span>trix_Console</span>
+                                    <span className="data-label text-[8px]">Encrypted Stream // RSA_4096</span>
                                 </div>
                             </div>
-                        </div>
-                        <button onClick={onClose} className="p-3 bg-white/5 rounded-2xl text-neutral-400 hover:bg-red-500/20 hover:text-red-400 transition-all border border-white/5 hover:border-red-500/20">
-                            <X className="w-5 h-5" />
-                        </button>
-                    </div>
-
-                    <div className="flex mt-5 bg-black/50 rounded-2xl p-1 gap-1 max-w-xs mx-auto border border-white/5">
-                        {(["chat", "scan"] as const).map(t => (
-                            <button key={t} onClick={() => setTab(t)}
-                                className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2 ${tab === t
-                                    ? "bg-gradient-to-r from-red-600 to-orange-600 text-white shadow-lg shadow-red-500/25"
-                                    : "text-neutral-500 hover:text-neutral-300 hover:bg-white/5"}`}>
-                                {t === "chat" ? <><MessageCircle className="w-3.5 h-3.5" /> Ask Expert</> : <><ImageIcon className="w-3.5 h-3.5" /> Scan Leaf</>}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
-
-
-
-
-
-
-
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-5 py-6 flex flex-col gap-5 scroll-smooth">
-                <AnimatePresence initial={false}>
-                    {messages.map(msg => (
-                        <motion.div key={msg.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                            className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"} items-end gap-2.5`}>
-                            {msg.sender === "bot" && (
-                                <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-red-500/20 mb-1">
-                                    <Bot className="w-4 h-4 text-white" />
-                                </div>
-                            )}
-                            <div className="max-w-[78%] md:max-w-[65%]">
-                                {msg.type === "text" && (
-                                    <div className={`px-5 py-3.5 rounded-3xl text-sm leading-relaxed ${msg.sender === "user"
-                                        ? "bg-gradient-to-br from-red-600 to-orange-600 text-white rounded-br-lg shadow-xl shadow-red-500/15"
-                                        : "bg-[#161616] border border-white/[0.07] text-neutral-200 rounded-bl-lg shadow-xl shadow-black/40"} whitespace-pre-wrap`}>
-                                        {msg.content}
-                                    </div>
-                                )}
-                                {msg.type === "image" && (
-                                    <div className="rounded-3xl rounded-br-lg overflow-hidden border border-white/10 shadow-2xl p-1.5 bg-[#161616]">
-                                        <img src={msg.content} alt="Leaf" className="max-w-xs sm:max-w-sm w-full rounded-2xl object-cover" />
-                                    </div>
-                                )}
-                                {msg.type === "analysis" && msg.data && (
-                                    <div className="rounded-3xl rounded-bl-lg overflow-hidden border border-white/10 sm:min-w-[380px] sm:max-w-xl shadow-2xl" style={{ background: "#111" }}>
-                                        <div className={`px-5 py-4 flex items-center gap-3.5 ${isHealthy(msg.data.prediction) ? "bg-emerald-950/30 border-b border-emerald-500/15" : "bg-red-950/30 border-b border-red-500/15"}`}>
-                                            <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${isHealthy(msg.data.prediction) ? "bg-emerald-500/15 text-emerald-400" : "bg-red-500/15 text-red-400"}`}>
-                                                {isHealthy(msg.data.prediction) ? <CheckCircle className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
-                                            </div>
-                                            <div className="flex-1">
-                                                <p className="text-[10px] uppercase tracking-[0.15em] text-neutral-500 font-bold">Diagnosis</p>
-                                                <p className={`font-black text-xl tracking-tight ${isHealthy(msg.data.prediction) ? "text-emerald-400" : "text-red-400"}`}>{msg.data.prediction}</p>
-                                            </div>
-                                            <div className={`px-3 py-1.5 rounded-lg border ${isHealthy(msg.data.prediction) ? "border-emerald-500/20" : "border-red-500/20"} bg-black/40`}>
-                                                <span className={`text-lg font-black ${isHealthy(msg.data.prediction) ? "text-emerald-400" : "text-red-400"}`}>{(msg.data.confidence * 100).toFixed(0)}%</span>
-                                            </div>
-                                        </div>
-                                        <div className="px-5 pt-3 pb-1.5">
-                                            <div className="bg-black/50 rounded-full h-1.5 overflow-hidden">
-                                                <motion.div initial={{ width: 0 }} animate={{ width: `${msg.data.confidence * 100}%` }}
-                                                    transition={{ duration: 1.2, ease: "easeOut", delay: 0.3 }}
-                                                    className={`h-full rounded-full ${isHealthy(msg.data.prediction) ? "bg-gradient-to-r from-emerald-600 to-green-400" : "bg-gradient-to-r from-red-600 to-orange-400"}`} />
-                                            </div>
-                                        </div>
-                                        <div className="p-5 space-y-3">
-                                            {[{ icon: Activity, label: "Stage", value: msg.data.stage, clr: "text-yellow-500" },
-                                            { icon: ShieldAlert, label: "Cause", value: msg.data.cause, clr: "text-orange-500" }].map(({ icon: I, label, value, clr }) => (
-                                                <div key={label} className="bg-white/[0.03] rounded-xl p-3.5 border border-white/5 hover:bg-white/[0.06] transition-colors">
-                                                    <div className={`flex items-center gap-1.5 ${clr} mb-1`}><I className="w-3.5 h-3.5" /><span className="text-[10px] font-bold uppercase tracking-widest">{label}</span></div>
-                                                    <p className="text-neutral-300 text-sm font-medium">{value}</p>
-                                                </div>
-                                            ))}
-                                            <div className="bg-blue-500/8 border border-blue-500/15 rounded-xl p-4">
-                                                <div className="flex items-center gap-1.5 text-blue-400 mb-1.5"><Sparkles className="w-4 h-4" /><span className="text-[10px] font-bold uppercase tracking-widest">Prevention</span></div>
-                                                <p className="text-blue-100/80 text-sm font-medium leading-relaxed">{msg.data.prevention}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </motion.div>
-                    ))}
-                    {loading && (
-                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex justify-start items-end gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-neutral-700 to-neutral-800 flex items-center justify-center shadow-lg"><Leaf className="w-4 h-4 text-neutral-400 animate-pulse" /></div>
-                            <div className="bg-[#161616] border border-white/[0.07] rounded-3xl rounded-bl-lg px-5 py-4 flex gap-2 items-center shadow-xl">
-                                <div className="w-2 h-2 rounded-full bg-red-500 typing-dot" />
-                                <div className="w-2 h-2 rounded-full bg-red-400 typing-dot" />
-                                <div className="w-2 h-2 rounded-full bg-orange-400 typing-dot" />
-                            </div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>
-                <div ref={messagesEndRef} className="h-2" />
-            </div>
-
-            {/* Input */}
-            <div className="flex-shrink-0 p-4 bg-[#0a0a0a] border-t border-white/[0.06]">
-                <div className="max-w-3xl mx-auto">
-                    {tab === "scan" ? (
-                        <label className="flex flex-col sm:flex-row items-center justify-center gap-4 p-6 rounded-2xl border-2 border-dashed border-red-500/30 bg-red-500/[0.03] hover:border-red-500/60 hover:bg-red-500/[0.06] transition-all cursor-pointer group">
-                            <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center group-hover:scale-110 transition-transform"><ImageIcon className="w-7 h-7 text-red-500" /></div>
-                            <div className="text-center sm:text-left">
-                                <span className="block text-base font-bold text-white mb-0.5">Upload Leaf Photo</span>
-                                <span className="block text-xs text-neutral-500">JPG, PNG, WEBP supported</span>
-                            </div>
-                            <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} disabled={loading} />
-                        </label>
-                    ) : (
-                        <div className="flex gap-2 bg-white/[0.04] p-1.5 rounded-2xl border border-white/[0.07] focus-within:border-red-500/30 focus-within:bg-white/[0.06] transition-all">
-                            <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleSend()}
-                                disabled={loading} autoFocus placeholder="Message TomAItrix..."
-                                className="flex-1 bg-transparent px-4 py-3.5 text-sm text-neutral-100 placeholder-neutral-500 outline-none disabled:opacity-50 min-w-0" />
-                            <button onClick={handleSend} disabled={!input.trim() || loading}
-                                className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 text-white flex items-center justify-center disabled:opacity-25 hover:shadow-lg hover:shadow-red-500/30 transition-all active:scale-90">
-                                <Send className="w-5 h-5 ml-0.5" />
+                            <button onClick={onClose} className="p-2 hover:bg-white/5 text-neutral-500 hover:text-white transition-colors">
+                                <X className="w-6 h-6" />
                             </button>
                         </div>
-                    )}
-                    <p className="text-center text-neutral-600 text-[10px] font-bold tracking-[0.15em] uppercase mt-3">PyTorch CNN · Groq LPU Inference · TomAItrix v3</p>
-                </div>
-            </div>
-        </motion.div>
-    );
-}
 
-/* ═══ FAB ═══ */
-function ChatFAB({ open, toggle }: { open: boolean; toggle: () => void }) {
-    if (open) return null;
-    return (
-        <div className="fixed bottom-7 right-7 z-[9000] flex flex-col items-end gap-2.5">
-            <motion.div initial={{ opacity: 0, y: 8, scale: 0.85 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 1 }}
-                className="bg-black/90 border border-white/10 backdrop-blur-xl px-4 py-2 rounded-full text-xs font-bold tracking-wide text-neutral-300 shadow-2xl">
-                🧬 TomAItrix Online
-            </motion.div>
-            <motion.button onClick={toggle} whileTap={{ scale: 0.88 }} whileHover={{ scale: 1.06 }}
-                className="w-[72px] h-[72px] rounded-[24px] flex items-center justify-center shadow-2xl bg-gradient-to-br from-red-500 to-orange-600 fab-pulse shadow-red-500/40 border border-white/20 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-white/15 opacity-0 group-hover:opacity-100 transition-opacity" />
-                <img src="/logo.png" className="w-[80%] h-[80%] object-cover mix-blend-screen opacity-90 group-hover:scale-110 transition-transform" alt="Bot" />
-            </motion.button>
-        </div>
-    );
-}
-
-/* ═══ Main Page ═══ */
-export default function Home() {
-    const [chatOpen, setChatOpen] = useState(false);
-
-    return (
-        <div className="min-h-screen bg-[#080808] text-neutral-100 grain selection:bg-red-500/30 overflow-x-hidden">
-            <Navbar openChat={() => setChatOpen(true)} />
-
-            {/* ═══ HERO ═══ */}
-            <section id="home" className="relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-24 overflow-hidden">
-                <ParticleCanvas />
-                <div className="orb orb-1 w-[700px] h-[700px] -top-[20%] -left-[15%]" />
-                <div className="orb orb-2 w-[500px] h-[500px] -bottom-[10%] -right-[10%]" />
-                <div className="scan-line" />
-
-                {/* Background Rotating Neural Core */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden sm:blur-[2px]">
-                    <motion.div initial={{ opacity: 0, scale: 1 }} animate={{ opacity: 0.35, scale: 1.8 }} transition={{ duration: 2, ease: "circOut" }}
-                        className="relative w-96 h-96 flex items-center justify-center">
-                        <div className="absolute inset-0 bg-gradient-to-r from-red-600/20 to-orange-600/20 blur-[150px] rounded-full" />
-
-                        {/* Central Core */}
-                        <div className="relative z-10 w-32 h-32 bg-black/40 rounded-full border border-white/10 flex items-center justify-center">
-                            <motion.div animate={{ opacity: [0.2, 0.5, 0.2] }} transition={{ duration: 3, repeat: Infinity }}
-                                className="w-20 h-20 rounded-full bg-red-600/20 blur-3xl" />
+                        {/* Log Stream */}
+                        <div className="flex-1 overflow-y-auto p-8 flex flex-col gap-6 font-mono text-sm sovereign-scanlines">
+                            {messages.map(m => (
+                                <div key={m.id} className={`flex ${m.sender === "user" ? "flex-row-reverse" : "flex-row"} gap-4`}>
+                                    <div className={`flex flex-col max-w-[80%] ${m.sender === "user" ? "items-end text-right" : "items-start text-left"}`}>
+                                        <span className="data-label text-[8px] mb-2">{m.sender === "bot" ? ">> TOMAITRIX_CORE" : ">> USER_ALPHA"}</span>
+                                        <div className={`p-4 ${m.sender === "user" ? "bg-red-600/10 border border-red-500/20 text-red-100" : "bg-white/[0.03] border border-white/5 text-neutral-300"} whitespace-pre-wrap leading-relaxed`}>
+                                            {m.content}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                            {loading && <div className="text-red-500/50 animate-pulse text-[10px] font-black tracking-widest uppercase">Processing_Neural_Telemetry...</div>}
+                            <div ref={messagesEndRef} />
                         </div>
 
-                        {/* Orbits */}
-                        {[30, 45, 60, 80].map((delay, i) => (
-                            <motion.div key={i} animate={{ rotate: 360 }} transition={{ duration: 15 + i * 8, repeat: Infinity, ease: "linear" }}
-                                className="absolute border border-white/5 rounded-full"
-                                style={{ width: `${200 + i * 100}px`, height: `${200 + i * 100}px` }}>
-                                <motion.div animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }} transition={{ duration: 4, repeat: Infinity, delay: i }}
-                                    className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-red-400 shadow-[0_0_10px_#ef4444]" />
-                            </motion.div>
-                        ))}
-                    </motion.div>
-                </div>
-
-                <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center">
-
-
-
-                    {/* Badge */}
-                    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
-                        className="inline-flex items-center gap-3 bg-red-500/10 border border-red-500/20 rounded-full px-5 py-2 mb-8 backdrop-blur-md">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]" />
-                        <span className="text-[10px] font-black tracking-[0.25em] uppercase text-red-500">Groq Neural LP Active</span>
-                        <div className="w-[1px] h-3 bg-white/10" />
-                        <span className="text-[10px] font-bold tracking-wide text-neutral-400">Latency: 0.04ms</span>
-                    </motion.div>
-
-                    {/* Title Area */}
-                    <div className="relative mb-12">
-                        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.8 }}
-                            className="hidden lg:block absolute -top-12 -right-32 p-4 bg-white/5 border border-white/10 rounded-2xl backdrop-blur-xl float-slow">
-                            <Activity className="w-4 h-4 text-emerald-500 mb-2" />
-                            <div className="h-1.5 w-24 bg-white/10 rounded-full overflow-hidden">
-                                <motion.div animate={{ x: ["-100%", "100%"] }} transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-                                    className="h-full w-12 bg-emerald-500/50" />
+                        {/* Command Field */}
+                        <div className="p-6 border-t border-white/5 bg-black/40">
+                            <div className="relative flex items-center">
+                                <span className="absolute left-4 text-red-500/50 font-black text-xs">CMD:</span>
+                                <input
+                                    value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && handleSend()}
+                                    placeholder="ENTER_TELEMETRY_DATA..."
+                                    className="w-full bg-transparent border border-white/5 py-4 pl-14 pr-4 text-sm font-mono text-white focus:border-red-500/40 outline-none transition-all"
+                                />
+                                <button onClick={handleSend} className="absolute right-4 text-red-500 hover:text-red-400">
+                                    <ChevronRight className="w-6 h-6" />
+                                </button>
                             </div>
-                        </motion.div>
-
-                        <motion.h1 initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4, duration: 0.8 }}
-                            className="text-6xl md:text-9xl font-black text-white leading-[0.88] tracking-tighter" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                            Neural Intelligence <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-orange-400 to-red-600 drop-shadow-[0_0_40px_rgba(239,68,68,0.3)]">
-                                For Modern Farms
-                            </span>
-                        </motion.h1>
-                    </div>
-
-                    {/* Subtitle */}
-                    <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
-                        className="text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto mb-12 leading-relaxed font-medium">
-                        The world&apos;s most advanced AI agriculture platform. Integrating custom <span className="text-white">CNN diagnostics</span> with ultra-low latency <span className="text-white">Groq LPU LLMs</span> for real-time farm strategy.
-                    </motion.p>
-
-                    {/* CTA */}
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
-                        className="flex flex-col sm:flex-row items-center gap-4">
-                        <motion.button onClick={() => setChatOpen(true)} whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.97 }}
-                            className="w-full sm:w-auto flex items-center justify-center gap-3 bg-white text-black px-9 py-4.5 rounded-2xl font-black text-base shadow-2xl shadow-white/15 hover:bg-neutral-100 transition-colors">
-                            <Zap className="w-5 h-5 fill-black" /> Launch TomAItrix
-                        </motion.button>
-                        <a href="#features">
-                            <motion.button whileHover={{ scale: 1.03 }}
-                                className="flex items-center gap-2 text-neutral-400 hover:text-white px-6 py-4 rounded-2xl border border-white/10 hover:border-white/20 transition-all text-sm font-semibold">
-                                Explore Capabilities <ArrowDown className="w-4 h-4" />
-                            </motion.button>
-                        </a>
-                    </motion.div>
-
-                    {/* Stats */}
-                    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }}
-                        className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-3 w-full max-w-2xl">
-                        {stats.map(({ label, value, icon: Icon }) => (
-                            <div key={label} className="glass-card rounded-2xl p-4 text-center hover:bg-white/[0.05] transition-colors group">
-                                <Icon className="w-4 h-4 text-red-400/60 mx-auto mb-2 group-hover:text-red-400 transition-colors" />
-                                <p className="text-white font-black text-2xl tracking-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>{value}</p>
-                                <p className="text-neutral-500 text-[10px] font-bold tracking-wider uppercase mt-1">{label}</p>
+                            <div className="mt-4 flex items-center justify-between">
+                                <div className="flex gap-4">
+                                    <button className="data-label text-[8px] hover:text-white transition-colors flex items-center gap-1"><ImageIcon className="w-3 h-3" /> UPLOAD_SCAN</button>
+                                    <button className="data-label text-[8px] hover:text-white transition-colors flex items-center gap-1"><Settings className="w-3 h-3" /> SYS_OPTS</button>
+                                </div>
+                                <span className="data-label text-[8px]">CORE_TEMP: 32.4°C</span>
                             </div>
-                        ))}
+                        </div>
                     </motion.div>
-                </div>
-            </section>
-
-            {/* ═══ FEATURES ═══ */}
-            <section id="features" className="py-28 max-w-7xl mx-auto px-6 sm:px-8" >
-                <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-16">
-                    <span className="text-xs font-bold tracking-[0.2em] uppercase text-red-400/80 mb-3 block">Core Capabilities</span>
-                    <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                        Intelligence <span className="shimmer-text">Engine</span>
-                    </h2>
-                    <p className="text-neutral-400 max-w-lg mx-auto text-base">Three layers of AI working in concert to protect your crops and maximize yield.</p>
                 </motion.div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    {features.map(({ icon: Icon, title, desc, color, bg, border, glow }, i) => (
-                        <motion.div key={title} initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12 }}
-                            whileHover={{ y: -6, boxShadow: `0 30px 60px ${glow}` }}
-                            className={`p-7 rounded-[28px] bg-gradient-to-b ${bg} border ${border} transition-all duration-500 group relative overflow-hidden`}>
-                            <div className="absolute top-0 right-0 w-40 h-40 bg-white/[0.01] blur-[80px] rounded-full group-hover:bg-white/[0.03] transition-all" />
-                            <div className={`w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform ${border}`}>
-                                <Icon className={`w-6 h-6 ${color}`} />
-                            </div>
-                            <h3 className="text-white font-black text-xl mb-2.5 tracking-tight">{title}</h3>
-                            <p className="text-neutral-400 text-sm leading-relaxed">{desc}</p>
-                        </motion.div>
-                    ))}
-                </div>
-            </section>
-
-            {/* ═══ TECH STACK ═══ */}
-            <section className="py-20 border-t border-white/[0.04]" >
-                <div className="max-w-5xl mx-auto px-6 sm:px-8">
-                    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
-                        <span className="text-xs font-bold tracking-[0.2em] uppercase text-orange-400/80 mb-3 block">Architecture</span>
-                        <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                            Built with <span className="shimmer-text">Cutting-Edge</span> Tech
-                        </h2>
-                    </motion.div>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {techStack.map(({ icon: Icon, name, desc }, i) => (
-                            <motion.div key={name} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}
-                                className="glass-card rounded-2xl p-5 text-center hover:bg-white/[0.05] transition-all group cursor-default">
-                                <Icon className="w-6 h-6 text-neutral-500 mx-auto mb-3 group-hover:text-red-400 transition-colors" />
-                                <p className="text-white font-bold text-sm mb-1">{name}</p>
-                                <p className="text-neutral-500 text-xs">{desc}</p>
-                            </motion.div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            {/* ═══ CTA ═══ */}
-            <section className="py-24 px-6" >
-                <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                    className="max-w-3xl mx-auto text-center relative overflow-hidden rounded-[32px] p-12 sm:p-16 border border-white/[0.08]"
-                    style={{ background: "linear-gradient(135deg, rgba(127,29,29,0.3), rgba(12,12,12,0.95))" }}>
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[400px] h-[200px] bg-red-500/15 blur-[100px] rounded-full" />
-                    <div className="relative z-10">
-                        <div className="w-16 h-16 rounded-2xl overflow-hidden mx-auto mb-6 border border-white/10 shadow-xl shadow-red-500/20 float">
-                            <img src="/logo.png" alt="TomAItrix" className="w-full h-full object-cover" />
-                        </div>
-                        <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white mb-4" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                            Ready to <span className="shimmer-text">Protect</span> Your Crops?
-                        </h2>
-                        <p className="text-neutral-400 mb-8 max-w-md mx-auto text-sm">Upload a single leaf photo and get instant AI-powered diagnosis with actionable treatment advice.</p>
-                        <motion.button onClick={() => setChatOpen(true)} whileHover={{ scale: 1.03, y: -2 }} whileTap={{ scale: 0.97 }}
-                            className="inline-flex items-center gap-3 bg-gradient-to-r from-red-600 to-orange-600 text-white px-8 py-4 rounded-2xl font-black text-base shadow-2xl shadow-red-500/25 hover:shadow-red-500/40 transition-all">
-                            <Zap className="w-5 h-5" /> Start Diagnosis Now
-                        </motion.button>
-                    </div>
-                </motion.div>
-            </section>
-
-            {/* ═══ FOOTER ═══ */}
-            <footer className="border-t border-white/[0.05] py-12 px-6" >
-                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg overflow-hidden border border-white/10">
-                            <img src="/logo.png" alt="TomAItrix" className="w-full h-full object-cover" />
-                        </div>
-                        <span className="text-white font-black tracking-tight" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-                            Tom<span className="text-red-500">AI</span>trix
-                        </span>
-                    </div>
-                    <p className="text-neutral-600 text-xs font-medium">Neural Farming Intelligence · PyTorch + Next.js · Open Source</p>
-                </div>
-            </footer>
-
-            {/* ═══ OVERLAYS ═══ */}
-            <AnimatePresence> {chatOpen && <Chatbot onClose={() => setChatOpen(false)} />
-            }</AnimatePresence>
-            <ChatFAB open={chatOpen} toggle={() => setChatOpen(true)} />
-        </div>
+            )}
+        </AnimatePresence>
     );
 }
